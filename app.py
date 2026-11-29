@@ -20,6 +20,8 @@ def find_example(name):
 
 # Готовые обученные модели с Hugging Face (пробуем по очереди)
 MODELS = ["umm-maybe/AI-image-detector", "Organika/sdxl-detector"]
+if os.path.isdir("my_model"):  # собственная модель команды, если загружена
+    MODELS = ["my_model"] + MODELS
 
 
 @st.cache_resource(show_spinner="Загружаем ИИ-модель, это займёт около минуты...")
@@ -104,6 +106,6 @@ if file is not None:
             )
 
         st.caption(
-            f"Модель: {model_name}. Это оценка вероятности, а не доказательство: "
+            f"Модель: {'собственная модель команды' if model_name == 'my_model' else model_name}. Это оценка вероятности, а не доказательство: "
             "ни один детектор не точен на 100 %."
         )
