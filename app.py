@@ -6,7 +6,7 @@ from transformers import pipeline
 st.set_page_config(page_title="AI Detector in Art", page_icon="🎨")
 
 # ЗАМЕНИТЕ на свои данные для блока сравнения
-AI_TOOL = "[название нейросети, например Gemini]"
+AI_TOOL = "Gemini"
 HUMAN_AUTHOR = "Алиев Адиль, группа РПЗС-25-9"
 
 
@@ -62,7 +62,7 @@ human_path = find_example("example_human")
 with left:
     st.markdown("**🤖 Создано ИИ**")
     if ai_path:
-        st.image(ai_path, caption=f"Инструмент: {AI_TOOL}", use_container_width=True)
+        st.image(ai_path, caption=f"Сгенерировано {AI_TOOL}", use_container_width=True)
 with right:
     st.markdown("**🖌️ Нарисовано человеком**")
     if human_path:
