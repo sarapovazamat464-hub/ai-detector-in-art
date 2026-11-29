@@ -18,17 +18,23 @@ def find_example(name):
     return None
 
 
-# Готовые обученные модели с Hugging Face (пробуем по очереди)
+# Собственная модель команды: ищем в папке my_model или прямо в корне репозитория
+CUSTOM_DIR = next(
+    (d for d in ("my_model", ".") if os.path.exists(os.path.join(d, "model.safetensors"))),
+    None,
+)
+
+# Готовые обученные модели с Hugging Face (запасные)
 MODELS = ["umm-maybe/AI-image-detector", "Organika/sdxl-detector"]
-if os.path.isdir("my_model"):  # собственная модель команды, если загружена
-    MODELS = ["my_model"] + MODELS
+if CUSTOM_DIR:
+    MODELS = [CUSTOM_DIR] + MODELS
 
 
 @st.cache_resource(show_spinner="Загружаем ИИ-модель, это займёт около минуты...")
 def load_model():
     errors = []
-    if not os.path.isdir("my_model"):
-        errors.append("Папка my_model не найдена в корне репозитория.")
+    if not CUSTOM_DIR:
+        errors.append("Файлы собственной модели (model.safetensors) не найдены.")
     for name in MODELS:
         try:
             return name, pipeline("image-classification", model=name), errors
@@ -115,6 +121,6 @@ if file is not None:
             )
 
         st.caption(
-            f"Модель: {'собственная модель команды' if model_name == 'my_model' else model_name}. Это оценка вероятности, а не доказательство: "
+            f"Модель: {'собственная модель команды' if model_name == CUSTOM_DIR else model_name}. Это оценка вероятности, а не доказательство: "
             "ни один детектор не точен на 100 %."
         )
