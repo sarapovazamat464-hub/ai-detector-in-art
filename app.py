@@ -7,7 +7,7 @@ st.set_page_config(page_title="AI Detector in Art", page_icon="🎨")
 
 # ЗАМЕНИТЕ на свои данные для блока сравнения
 AI_TOOL = "[название нейросети, например Gemini]"
-HUMAN_AUTHOR = "[имя автора рисунка]"
+HUMAN_AUTHOR = "Алиев Адиль, группа РПЗС-25-9"
 
 
 def find_example(name):
