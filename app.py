@@ -85,6 +85,11 @@ if file is not None:
         p_ai = ai_probability(results)
         p_human = 1 - p_ai
 
+        with st.expander("Подробно: ответ модели"):
+            st.write(f"Загруженная модель: {model_name}")
+            for r in results:
+                st.write(f"{r['label']}: {r['score'] * 100:.1f} %")
+
         st.subheader("Результат")
         st.write(f"**Создано ИИ: {p_ai * 100:.0f} %**")
         st.progress(float(p_ai))
