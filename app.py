@@ -1,8 +1,22 @@
+import os
 import streamlit as st
 from PIL import Image
 from transformers import pipeline
 
 st.set_page_config(page_title="AI Detector in Art", page_icon="🎨")
+
+# ЗАМЕНИТЕ на свои данные для блока сравнения
+AI_TOOL = "[название нейросети, например Gemini]"
+HUMAN_AUTHOR = "[имя автора рисунка]"
+
+
+def find_example(name):
+    for ext in ("jpg", "jpeg", "png", "webp"):
+        path = f"{name}.{ext}"
+        if os.path.exists(path):
+            return path
+    return None
+
 
 # Готовые обученные модели с Hugging Face (пробуем по очереди)
 MODELS = ["umm-maybe/AI-image-detector", "Organika/sdxl-detector"]
@@ -39,6 +53,22 @@ st.write(
     "Загрузите картинку или арт, и ИИ-модель оценит, "
     "создана она нейросетью или нарисована человеком."
 )
+
+
+st.subheader("Сравнение: ИИ и человек")
+left, right = st.columns(2)
+ai_path = find_example("example_ai")
+human_path = find_example("example_human")
+with left:
+    st.markdown("**🤖 Создано ИИ**")
+    if ai_path:
+        st.image(ai_path, caption=f"Инструмент: {AI_TOOL}", use_container_width=True)
+with right:
+    st.markdown("**🖌️ Нарисовано человеком**")
+    if human_path:
+        st.image(human_path, caption=f"Автор: {HUMAN_AUTHOR}", use_container_width=True)
+
+st.divider()
 
 file = st.file_uploader("Загрузите изображение", type=["jpg", "jpeg", "png", "webp"])
 
