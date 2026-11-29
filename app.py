@@ -26,13 +26,15 @@ if os.path.isdir("my_model"):  # собственная модель коман�
 
 @st.cache_resource(show_spinner="Загружаем ИИ-модель, это займёт около минуты...")
 def load_model():
-    last_error = None
+    errors = []
+    if not os.path.isdir("my_model"):
+        errors.append("Папка my_model не найдена в корне репозитория.")
     for name in MODELS:
         try:
-            return name, pipeline("image-classification", model=name)
+            return name, pipeline("image-classification", model=name), errors
         except Exception as e:  # noqa
-            last_error = e
-    raise last_error
+            errors.append(f"{name}: {e}")
+    raise RuntimeError("; ".join(errors))
 
 
 def ai_probability(results):
@@ -79,7 +81,7 @@ if file is not None:
     st.image(image, caption="Загруженное изображение", use_container_width=True)
 
     if st.button("Проверить"):
-        model_name, clf = load_model()
+        model_name, clf, load_errors = load_model()
         with st.spinner("Анализируем изображение..."):
             results = clf(image)
         p_ai = ai_probability(results)
@@ -87,6 +89,8 @@ if file is not None:
 
         with st.expander("Подробно: ответ модели"):
             st.write(f"Загруженная модель: {model_name}")
+            for err in load_errors:
+                st.warning(err)
             for r in results:
                 st.write(f"{r['label']}: {r['score'] * 100:.1f} %")
 
