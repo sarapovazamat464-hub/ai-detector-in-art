@@ -1,6 +1,7 @@
 import os
 import streamlit as st
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw
 from transformers import pipeline
 
 st.set_page_config(page_title="AI Detector in Art", page_icon="🎨")
@@ -30,7 +31,7 @@ if CUSTOM_DIR:
     MODELS = [CUSTOM_DIR] + MODELS
 
 
-@st.cache_resource(show_spinner="Загружаем ИИ-модель, это займёт около минуты...")
+@st.cache_resource(show_spinner="Загружаем ИИ-модель. Первый запуск занимает до минуты: сайт работает, пожалуйста, подождите...")
 def load_model():
     errors = []
     if not CUSTOM_DIR:
@@ -58,12 +59,54 @@ def ai_probability(results):
     return results[0]["score"]
 
 
+def confidence_level(p_ai):
+    top = max(p_ai, 1 - p_ai)
+    if top >= 0.85:
+        return "высокая"
+    if top >= 0.65:
+        return "средняя"
+    return "низкая"
+
+
+def influence_overlay(clf, image, p_ai, grid=4):
+    """Показывает, какие участки картинки сильнее всего повлияли на ответ модели:
+    по очереди закрываем каждый участок серым и смотрим, как меняется вероятность."""
+    small = image.copy()
+    small.thumbnail((512, 512))
+    w, h = small.size
+    pred_ai = p_ai >= 0.5
+    base_ai = ai_probability(clf(small))
+    base = base_ai if pred_ai else 1 - base_ai
+    gray = tuple(int(v) for v in np.asarray(small).reshape(-1, 3).mean(axis=0))
+    scores = np.zeros((grid, grid))
+    boxes = {}
+    for i in range(grid):
+        for j in range(grid):
+            box = (j * w // grid, i * h // grid, (j + 1) * w // grid, (i + 1) * h // grid)
+            boxes[(i, j)] = box
+            test = small.copy()
+            test.paste(gray, box)
+            p2 = ai_probability(clf(test))
+            scores[i, j] = base - (p2 if pred_ai else 1 - p2)
+    scores = np.clip(scores, 0, None)
+    if scores.max() <= 0:
+        return None
+    scores = scores / scores.max()
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    for (i, j), box in boxes.items():
+        draw.rectangle(box, fill=(255, 60, 60, int(170 * scores[i, j])))
+    return Image.alpha_composite(small.convert("RGBA"), overlay).convert("RGB")
+
+
 st.title("🎨 AI Detector in Art")
 st.write(
     "Загрузите картинку или арт, и ИИ-модель оценит, "
     "создана она нейросетью или нарисована человеком."
 )
 
+
+model_name, clf, load_errors = load_model()
 
 st.subheader("Сравнение: ИИ и человек")
 left, right = st.columns(2)
@@ -87,7 +130,6 @@ if file is not None:
     st.image(image, caption="Загруженное изображение", use_container_width=True)
 
     if st.button("Проверить"):
-        model_name, clf, load_errors = load_model()
         with st.spinner("Анализируем изображение..."):
             results = clf(image)
         p_ai = ai_probability(results)
@@ -101,10 +143,15 @@ if file is not None:
                 st.write(f"{r['label']}: {r['score'] * 100:.1f} %")
 
         st.subheader("Результат")
-        st.write(f"**Создано ИИ: {p_ai * 100:.0f} %**")
+        col1, col2 = st.columns(2)
+        col1.metric("🤖 Создано ИИ", f"{p_ai * 100:.0f} %")
+        col2.metric("🖌️ Нарисовано человеком", f"{p_human * 100:.0f} %")
         st.progress(float(p_ai))
-        st.write(f"**Нарисовано человеком: {p_human * 100:.0f} %**")
-        st.progress(float(p_human))
+        st.caption("Полоска показывает долю «создано ИИ».")
+        confidence = confidence_level(p_ai)
+        st.write(f"**Уверенность модели: {confidence}**")
+        if confidence == "низкая":
+            st.warning("Модель не уверена: результат близок к 50 на 50. Проверьте картинку другим способом.")
 
         if p_ai >= 0.5:
             st.error("Скорее всего, изображение создано ИИ.")
@@ -119,6 +166,21 @@ if file is not None:
                 "Но это только оценка: для важных решений проверьте автора, "
                 "исходные файлы или черновики работы."
             )
+
+
+        st.subheader("Что повлияло на результат")
+        with st.spinner("Считаем, какие участки картинки повлияли на ответ..."):
+            overlay = influence_overlay(clf, image, p_ai)
+        if overlay is not None:
+            st.image(
+                overlay,
+                caption="Красным выделены участки, которые сильнее всего повлияли на ответ модели "
+                "(чем ярче, тем сильнее). Метод: по очереди закрываем участки картинки и смотрим, "
+                "как меняется результат.",
+                use_container_width=True,
+            )
+        else:
+            st.write("Ни один участок не влияет заметно: ответ модели опирается на картинку целиком.")
 
         st.caption(
             f"Модель: {'собственная модель команды' if model_name == CUSTOM_DIR else model_name}. Это оценка вероятности, а не доказательство: "
