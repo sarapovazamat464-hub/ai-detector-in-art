@@ -26,7 +26,7 @@ PROVIDERS = {
     "Gemini (Google)": {
         "key": "GEMINI_API_KEY",
         "model_key": "GEMINI_MODEL",
-        "default_model": "gemini-2.5-flash",
+        "default_model": "gemini-3.5-flash-lite",
     },
     "ChatGPT (OpenAI)": {
         "key": "OPENAI_API_KEY",
